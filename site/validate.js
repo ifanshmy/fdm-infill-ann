@@ -1,0 +1,8 @@
+const C=require('./core.js'),D=require('./data.js');
+const rank=a=>{const s=[...a].map((v,i)=>[v,i]).sort((x,y)=>x[0]-y[0]),r=[];for(let i=0;i<s.length;){let j=i;while(j<s.length&&s[j][0]===s[i][0])j++;for(let k=i;k<j;k++)r[s[k][1]]=(i+j-1)/2;i=j}return r};
+const cor=(a,b)=>{const m=x=>x.reduce((p,q)=>p+q)/x.length,A=m(a),B=m(b);let n=0,x=0,y=0;a.forEach((v,i)=>{n+=(v-A)*(b[i]-B);x+=(v-A)**2;y+=(b[i]-B)**2});return n/Math.sqrt(x*y)};
+if(process.argv[2]==='rank'){const ids=Object.keys(D.PAT),pk=[],E=[];for(const id of ids){let p=0,e=0;for(const s of [1,2,3]){const{lat,f}=C.simulate(id,40,20,30,s);p+=f.peak/lat.K/20;e+=f.E/lat.K/20}pk.push(p/3);E.push(e/3);console.log(id.padEnd(14),'sim strength',(p/3).toFixed(2),'lab',D.PAT[id][2],'| sim stiffness',(e/3).toFixed(3),'lab',D.PAT[id][0])}
+ console.log('Spearman strength',cor(rank(pk),rank(ids.map(i=>D.PAT[i][2]))).toFixed(2),'stiffness',cor(rank(E),rank(ids.map(i=>D.PAT[i][0]))).toFixed(2))}
+if(process.argv[2]==='ann'){ // leave one setting out
+ for(const [nh,l2,ep] of [[8,.003,1500],[8,.01,1500],[8,.03,1500],[4,.01,1500]]){const err=[[],[]],base=[[],[]];D.ROWS.forEach((r,i)=>{const tr=D.ROWS.filter((_,j)=>j!==i);let y=0;for(const s of [1,2,3]){const N=C.Net(8,nh,s);C.train(N,tr,ep,.01,l2);y+=C.forward(N,r.x,new Float64Array(nh))[r.o]/3}const o=r.o,p=o?y*D.SC.lSd+D.SC.lMean:y*D.SC.uSd+D.SC.uMean;err[o].push(Math.abs(p-r.raw));const t=tr.filter(q=>q.o===o);base[o].push(Math.abs(t.reduce((a,q)=>a+q.raw,0)/t.length-r.raw))});
+ const m=a=>(a.reduce((x,y)=>x+y)/a.length).toFixed(3);console.log('hid',nh,'l2',l2,'LOO MAE strength',m(err[0]),'mean-guess',m(base[0]),'| length',m(err[1]),'mean-guess',m(base[1]))}}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Infill under load</title>
+<meta name="claude:search" content="Interactive 3D tensile test for 3D printed PLA. Choose any of 22 slicer infill patterns and a density, pull the part until it breaks, and compare cross-sections, published lab strengths and a small neural network that trains in the page. Studio-style project site for a KKMM4843 assignment on predicting print strength and length deviation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..800&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="fila" aria-hidden="true"><i></i><svg viewBox="0 0 20 24"><path d="M3 0h14v9l-4 6v5h-6v-5l-4-6z"/></svg></div>
+<header id="top">
+ <div class="bar"><b>Irfan Syahmi / A200958</b><nav class="scroll" aria-label="Sections"><a href="#atlas">Cross-sections</a><a href="#lab">Lab results</a><a href="#trade">Trade-off</a><a href="#learning">Learning</a><a href="#project">Project</a><a href="#sources">Sources</a></nav></div>
+ <div class="stage" id="stage"><canvas id="gl" aria-label="3D view of a printed PLA test piece held in steel grips, with its top skin removed to show the infill" role="img"></canvas>
+  <div class="lead"><h1>Pick an infill. Pull until it breaks.</h1><p>Same plastic, same percentage, very different strength. A neural network can learn to predict it before printing.</p></div>
+  <div class="go act"><button class="main" id="pull">Pull to failure</button><button id="view" class="heat" aria-pressed="false">Show stress</button><button id="reset">Print a new piece</button></div>
+  <div class="cam"><button id="rl" aria-label="Rotate left">&#8592;</button><button id="rr" aria-label="Rotate right">&#8594;</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><small>Drag to turn.<br>Scroll to zoom.</small></div>
+  <div class="gauge"><div class="now"><span id="stat" role="status">Preparing the test piece</span><strong id="sig">0.0 MPa</strong><small id="strn">0.00% strain</small></div><b class="ct">Stress-strain curve</b><svg id="curve" role="img" aria-label="Stress-strain curve for the selected infill"></svg><small id="kind"></small><div id="leg" hidden><b id="legT"></b><i></i><span>No load</span><span>About to break</span></div></div>
+ </div>
+ <div class="desk">
+  <div class="pick"><div class="scroll row" id="pats" role="group" aria-label="Infill pattern"></div></div>
+  <div class="ctl"><label for="dens">Infill density <output id="densO"></output></label><input type="range" id="dens" min="10" max="100" step="5" value="40"></div>
+  <div class="ctl"><label for="scrub">Pull <output id="scrubO"></output></label><input type="range" id="scrub" min="0" max="1000" value="0"></div>
+  <div class="ctl"><label for="cut">Layers shown <output id="cutO"></output></label><input type="range" id="cut" min="1" max="18" value="18"></div>
+  <div class="sw" role="group" aria-label="Filament colour" id="sw"></div>
+ </div>
+</header>
+<main>
+<section id="fit"><h2>The assignment is about prediction. The pull test supplies the answers to learn from.</h2>
+ <div class="fit"><div><h3>Problem</h3><p>FDM settings are found by trial and error, so weak or wrong-sized parts are discovered after printing.</p></div>
+ <div><h3>Four inputs</h3><p>Infill pattern, infill density, layer thickness and bed temperature. All are set in the slicer.</p></div>
+ <div><h3>Output 1: strength</h3><p>The highest stress a part carries before it breaks. It can only be measured by pulling, which is the test above.</p></div>
+ <div><h3>Output 2: length deviation</h3><p>How far the printed length is from the CAD length. It is measured with calipers. <a href="#trade">Try the size check</a>.</p></div>
+ <div><h3>Learning</h3><p>Supervised regression. The network learns from measured prints, then predicts both outputs for settings nobody has printed. <a href="#learning">See it train</a>.</p></div></div>
+ <p class="note">Stress is force divided by cross-section area. Strain is stretch divided by original length, so a stress-strain curve and a stress-stretch curve have the same shape for the same piece. Strain is used here because it lets pieces of different lengths be compared.</p></section>
+
+<section id="about-pattern" class="tone"><div class="two"><h2 id="pn"></h2><div><p id="pd" class="big"></p><p id="pm" class="note"></p></div></div></section>
+
+<section id="atlas"><h2>Every pattern, every percentage</h2>
+ <p>Drawn with the formulas in Bambu Studio's own source code, at its default 45° infill direction, a 0.45 mm line and a 0.2 mm layer, over a 20 mm square. Patterns that change with height show ten layers stacked, with lower layers fainter. Select one to load it into the grips.</p>
+ <div class="scroll"><table id="at"></table></div>
+ <p class="note">Bambu Studio offers 100% only for concentric, rectilinear, aligned rectilinear, Hilbert curve, Archimedean chords and octagram spiral. Honeycomb prints its shared walls twice, so it uses more plastic than the percentage says. Adaptive cubic, support cubic and lightning use less, because they thin out away from the surfaces. Support cubic is drawn just under the top skin, where it is densest. Lightning is the one pattern drawn with a simplified version of the slicer's method, which runs out of room above 60%.</p></section>
+
+<section id="lab" class="tone"><h2>At 40% infill, concentric held twice the stress of lightning</h2>
+ <p>Averages of five PLA specimens for each of 18 patterns, from Sanchaniya et al. (2025). Thin lines show one standard deviation.</p>
+ <div class="seg" role="group" aria-label="Measurement" id="met"></div><div id="rank"></div></section>
+
+<section id="trade"><h2>More infill makes a part stronger, but less accurate</h2>
+ <div class="two"><figure><h3>Strength, MPa</h3><svg id="t1" role="img" aria-label="Strength rises with infill density for linear, gyroid and cubic infill"></svg><figcaption>Fekiač et al. (2025). Dots are printed values, curves are the paper's own fits.</figcaption></figure>
+ <figure><h3>Length deviation, %</h3><svg id="t2" role="img" aria-label="Length deviation rises with infill density"></svg><figcaption>Abas et al. (2022). Each dot is one group of settings, averaged over three prints. The line joins the averages. Other settings changed too.</figcaption></figure></div>
+ <h3 class="gap">Size check: would you release this part?</h3>
+ <div class="learn chk"><div><svg id="cal" role="img" aria-label="Printed length compared with the CAD length, difference drawn 40 times larger"></svg><p class="note">The dashed outline is the CAD model, 115 mm long. The length difference is drawn 40 times larger.</p></div>
+ <div><label for="cD">Infill density <output id="cDo"></output></label><input type="range" id="cD" min="20" max="50" step="1" value="36">
+ <label for="cS">Strength needed <output id="cSo"></output></label><input type="range" id="cS" min="14" max="18" step="0.5" value="15.5">
+ <label for="cT">Length tolerance <output id="cTo"></output></label><input type="range" id="cT" min="0.2" max="1" step="0.05" value="0.7">
+ <div class="ans"><div><b id="cA"></b><small id="cAn"></small></div><div><b id="cB"></b><small id="cBn"></small></div></div><p class="big" id="cV" role="status"></p></div></div>
+ <p class="note">Strength follows the linear infill curve of Fekiač et al. Length error is the average trend from Abas et al. They come from different printers, so this shows how the decision works and is not a real release limit.</p>
+ <p class="big">Raising infill to fix a weak part can push it out of tolerance. That is why the network predicts both numbers together.</p></section>
+
+<section id="learning" class="tone"><h2>Watch the network learn from real prints</h2>
+ <p>It starts with random weights and sees 33 published results: 16 strengths and 17 length deviations. After each pass it compares its guess with the measurement and corrects the weights. This is supervised learning.</p>
+ <div class="learn"><div><svg id="net" role="img" aria-label="Network with eight input nodes, eight hidden neurons and two outputs. Line thickness shows weight size."></svg><div class="go"><button class="main" id="train">Train</button><button id="wipe">Start again</button><span id="ep" role="status"></span></div></div>
+  <div><h3>Error while training</h3><svg id="loss" role="img" aria-label="Training error falling over passes"></svg>
+   <h3>Ask the network</h3><label for="aP">Pattern</label><select id="aP"></select>
+   <label for="aL">Layer thickness <output id="aLo"></output></label><input type="range" id="aL" min="0.1" max="0.3" step="0.05" value="0.2">
+   <label for="aI">Infill density <output id="aIo"></output></label><input type="range" id="aI" min="20" max="100" step="5" value="50">
+   <label for="aB">Bed temperature <output id="aBo"></output></label><input type="range" id="aB" min="50" max="90" step="5" value="60">
+   <div class="ans"><div><b id="aS"></b><small>strength</small></div><div><b id="aD"></b><small>length deviation</small></div></div></div></div>
+ <h3 class="gap">The honest test: predict a print it has never seen</h3>
+ <div class="two"><figure><svg id="h1" role="img" aria-label="Predicted against measured strength for held-out prints"></svg><figcaption>Strength. Average miss 2.6 MPa, against 4.0 MPa for always guessing the average.</figcaption></figure><figure><svg id="h2" role="img" aria-label="Predicted against measured length deviation for held-out prints"></svg><figcaption>Length deviation. Average miss 0.26 points, against 0.29 for guessing the average. Barely better.</figcaption></figure></div>
+ <p>Each dot was predicted by a network trained without it. Strength can be learned from little data. Length cannot, because the published study also changed orientation, walls and speed, which this network does not see. The project therefore needs its own controlled prints. The amount of weight shrinkage was chosen from a few options using this same test, so expect slightly larger errors on new prints.</p></section>
+
+<section id="project"><h2>From slicer to prediction</h2>
+ <ol class="loop"><li><b>Slice</b>Five patterns (line, grid, gyroid, concentric, lightning), three densities, three layer thicknesses and three bed temperatures give 135 settings.</li><li><b>Print</b>Three PLA specimens per setting, 405 in total. Material, walls, speed and orientation stay fixed.</li><li><b>Measure</b>Length first, compared with the CAD model. A negative value means shrinkage.</li><li><b>Pull</b>Each specimen is stretched until it breaks, which gives the strength.</li><li><b>Learn</b>The 8-8-2 network has 90 weights and biases, fewer than the 135 settings, which lowers the risk of memorising.</li><li><b>Predict</b>Ten new settings are printed only to test it. Targets: under 5% error on strength and 0.2 points on length.</li></ol>
+ <div class="two"><h3 class="h">Questions the lecturer may ask</h3><div id="qa"></div></div></section>
+
+<section id="how" class="tone"><h2>What is measured and what is simulated</h2>
+ <div class="two"><div><h3>From the lab</h3><p>Stiffness, strength and stretch at break at 40% infill come from tests of 18 patterns. Other densities scale those values with a published density curve. Below 20% and above 80% nobody in these studies measured, so the figure is marked as extrapolated.</p><p>The curve passes through the measured stiffness, peak and break. Its shape between them is assumed.</p></div>
+ <div><h3>From the simulation</h3><p>The toolpath becomes thousands of small beams with fused joints. The top is pulled, the forces are solved, the most overloaded strands break, and the forces are solved again until the piece separates. This decides where and in what order it fails.</p><p>It does not decide the strength figure. On its own the beam model picks the right winner, concentric, and only partly follows the lab's strength order (rank correlation 0.40, where 1 is a perfect match). It leaves out solid skins, bonding quality and stretching of the plastic.</p><p>As a separate check on the shapes, the plastic used by each drawn pattern was compared with the 18 test pieces weighed in the lab. The correlation is 0.94.</p></div></div></section>
+
+<section id="sources"><h2>Sources</h2><p>Every link was opened and loading on 27 December 2026. All are free to read.</p><ul id="refs"></ul></section>
+</main>
+<script src="core.js"></script><script src="data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="scene.js"></script><script src="app.js"></script>
+</body></html>
