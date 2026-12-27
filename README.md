@@ -4,7 +4,9 @@ Interactive 3D tensile test of 22 slicer infill patterns, with a small neural ne
 
 ## Open it
 
-Download `infill-lab.html` and double-click it. It works offline, in Chrome.
+Live site: https://ifanshmy.github.io/fdm-infill-ann/
+
+Or download `infill-lab.html` and double-click it. It works offline, in Chrome.
 
 ## What it does
 
